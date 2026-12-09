@@ -96,6 +96,21 @@ def scan(low, high):
     return found
 
 
+def write_roulette_index(path, ids):
+    ranges = []
+    for post_id in sorted(ids):
+        if ranges and post_id == ranges[-1][1] + 1:
+            ranges[-1][1] = post_id
+        else:
+            ranges.append([post_id, post_id])
+    temporary = path.with_suffix('.tmp')
+    temporary.write_text(
+        'export const archiveRanges = ' + json.dumps(ranges, separators=(',', ':')) + ';\n',
+        encoding='utf-8'
+    )
+    temporary.replace(path)
+
+
 def main():
     args = argparse.ArgumentParser()
     args.add_argument('--output', type=Path, default=Path('docs/archive.json'))
@@ -129,6 +144,7 @@ def main():
     temporary = options.output.with_suffix('.tmp')
     temporary.write_text(json.dumps(output, separators=(',', ':'), ensure_ascii=False), encoding='utf-8')
     temporary.replace(options.output)
+    write_roulette_index(options.output.with_name('roulette-index.js'), baseline)
     print(f'Indexed {len(baseline)} unique posts, from #{min(baseline)} to #{max(baseline)}.', flush=True)
 
 
