@@ -1,0 +1,67 @@
+name: Refresh Telegram archive
+
+on:
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'sync_archive.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zp-memez-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Restore the last successful catalog
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: .archive-cache/archive.json
+          key: telegram-archive-v1-${{ github.run_id }}
+          restore-keys: telegram-archive-v1-
+      - name: Read the public Telegram feed
+        run: |
+          if [ -s .archive-cache/archive.json ]; then
+            cp .archive-cache/archive.json docs/archive.json
+          fi
+          python3 -u sync_archive.py --workers 3
+          mkdir -p .archive-cache
+          cp docs/archive.json .archive-cache/archive.json
+      - name: Save the incremental catalog
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: .archive-cache/archive.json
+          key: telegram-archive-v1-${{ github.run_id }}
+      - name: Package site for GitHub Pages
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: docs
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.site.outputs.page_url }}
+    steps:
+      - name: Publish archive
+        id: site
+        uses: actions/deploy-pages@v4
