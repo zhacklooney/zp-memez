@@ -1,5 +1,6 @@
 import {channel, coverId, initialPosts} from './posts.js';
 import {forwardBot} from './settings.js';
+import {archiveRanges} from './roulette-index.js?v=4';
 
 const $ = (id) => document.getElementById(id);
 const postUrl = (id) => 'https://t.me/' + channel + '/' + id;
@@ -23,8 +24,11 @@ let query = '';
 let ascending = false;
 let activePost;
 let lastRandom;
-let archiveReady = false;
 let toastTimer;
+const rouletteIds = new Set();
+for (const [first, last] of archiveRanges) {
+  for (let id = first; id <= last; id++) rouletteIds.add(String(id));
+}
 
 function toggleSaved(id) {
   if (saved.has(id)) saved.delete(id);
@@ -230,15 +234,11 @@ function applyLocation() {
 }
 
 function raffle() {
-  if (!archiveReady) {
-    void loadArchive();
-    return;
-  }
-  const available = [...posts.values()].filter((post) => post.id !== lastRandom);
-  const post = available[Math.floor(Math.random() * available.length)] || posts.get(lastRandom);
-  if (!post) return;
-  lastRandom = post.id;
-  openPost(post);
+  const available = [...rouletteIds].filter((id) => id !== lastRandom);
+  const id = available[Math.floor(Math.random() * available.length)] || lastRandom;
+  if (!id) return;
+  lastRandom = id;
+  openPost(posts.get(id) || {id, type: 'post'});
 }
 
 $('feed-title').tabIndex = -1;
@@ -271,6 +271,8 @@ $('page-form').addEventListener('submit', (event) => {
   goToPage($('archive-page').valueAsNumber);
 });
 $('random').addEventListener('click', raffle);
+$('random-label').textContent = 'Мем-рулетка';
+$('random').disabled = false;
 $('import').addEventListener('click', () => {
   $('import-feedback').textContent = '';
   $('forward').showModal();
@@ -330,24 +332,18 @@ $('spotlight').addEventListener('click', () => openPost(cover));
 window.addEventListener('hashchange', applyLocation);
 applyLocation();
 
-async function fetchJson(path) {
-  const response = await fetch(path, {cache: 'no-cache', signal: AbortSignal.timeout(15000)});
+async function fetchJson(path, cache = 'default') {
+  const response = await fetch(path, {cache, signal: AbortSignal.timeout(45000)});
   if (!response.ok) throw new Error('Could not load ' + path);
   return response.json();
 }
 
 const types = ['photo', 'video', 'post'];
 async function loadArchive() {
-  const rouletteButton = $('random');
-  const rouletteLabel = $('random-label');
   const status = $('index-status');
-  rouletteButton.disabled = true;
-  rouletteLabel.textContent = 'Загрузка архива…';
-  status.textContent = 'Читаем архив Telegram…';
-
   const [archive, forwarded] = await Promise.allSettled([
     fetchJson('./archive.json'),
-    fetchJson('./forwarded.json')
+    fetchJson('./forwarded.json', 'no-cache')
   ]);
   const incoming = new Map();
   if (archive.status === 'fulfilled' && Array.isArray(archive.value?.posts)) {
@@ -360,7 +356,7 @@ async function loadArchive() {
     }
   }
 
-  archiveReady = incoming.size > 0;
+  const archiveReady = incoming.size > 0;
   if (forwarded.status === 'fulfilled' && Array.isArray(forwarded.value)) {
     for (const item of forwarded.value) {
       if (validId(item?.id) && types.includes(item.type) && !incoming.has(item.id)) {
@@ -368,6 +364,7 @@ async function loadArchive() {
       }
     }
   }
+  for (const id of incoming.keys()) rouletteIds.add(id);
   if (!archiveReady) {
     for (const [id, post] of initial) if (!incoming.has(id)) incoming.set(id, post);
   }
@@ -378,8 +375,6 @@ async function loadArchive() {
   status.textContent = archiveReady
     ? posts.size.toLocaleString('ru-RU') + ' постов в архиве'
     : 'Архив недоступен · открыта стартовая подборка';
-  rouletteLabel.textContent = archiveReady ? 'Мем-рулетка' : 'Повторить загрузку архива';
-  rouletteButton.disabled = false;
   render();
 }
 
