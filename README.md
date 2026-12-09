@@ -2,7 +2,9 @@
 
 Фан-сайт Telegram-канала [@tgzpmemez](https://t.me/tgzpmemez). В архив входят посты из публичной веб-ленты канала. Есть поиск по номеру и дате, фильтры, мем-рулетка и избранное. Свежие посты показывают превью. Картинки и видео для открытого поста подгружаются [виджетом Telegram](https://core.telegram.org/widgets/post).
 
-Из корня репозитория запусти `python sync_archive.py`, чтобы обновить `docs/archive.json` свежими постами. Чтобы сверить весь архив заново, добавь `--refresh`. Скрипт индексирует HTML публичной ленты и записывает метаданные без скачивания медиафайлов. После коммита обновлённого индекса GitHub Pages переиздаст сайт.
+GitHub Actions проверяет публичную ленту каждые полчаса, обновляет каталог и публикует сайт. Принудительное обновление доступно через **Actions → Refresh Telegram archive → Run workflow**. Если Telegram временно недоступен, опубликованная версия продолжает работать, а очередной запуск повторит попытку.
+
+Для локального обновления запусти в корне репозитория `python sync_archive.py`. Команда обновит `docs/archive.json` и `docs/roulette-index.js`. Чтобы сверить весь архив заново, добавь `--refresh`. Скрипт читает HTML публичной ленты без скачивания медиафайлов.
 
 ## Локальный запуск
 
@@ -10,9 +12,7 @@
 
 ## GitHub Pages
 
-1. Загрузи содержимое архива с сохранением структуры каталогов в публичный репозиторий GitHub, например `zp-memez`, в ветку `main`.
-2. В репозитории открой **Settings → Pages**. Выбери **Deploy from a branch**, ветку **main**, папку **/docs** и нажми **Save**.
-3. Когда публикация завершится, GitHub покажет адрес вида `https://OWNER.github.io/zp-memez/`. [Документация GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+В **Settings → Pages** источником выбран **GitHub Actions**. Задача `archive-pages.yml` пересобирает сайт по расписанию и при изменениях в папке `docs` или скрипте сбора. [Документация GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
 
 ## Пересылка из Telegram в общую ленту
 
