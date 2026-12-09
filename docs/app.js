@@ -23,6 +23,7 @@ let query = '';
 let ascending = false;
 let activePost;
 let lastRandom;
+let archiveReady = false;
 let toastTimer;
 
 function toggleSaved(id) {
@@ -229,6 +230,10 @@ function applyLocation() {
 }
 
 function raffle() {
+  if (!archiveReady) {
+    void loadArchive();
+    return;
+  }
   const available = [...posts.values()].filter((post) => post.id !== lastRandom);
   const post = available[Math.floor(Math.random() * available.length)] || posts.get(lastRandom);
   if (!post) return;
@@ -326,40 +331,56 @@ window.addEventListener('hashchange', applyLocation);
 applyLocation();
 
 async function fetchJson(path) {
-  const response = await fetch(path, {cache: 'no-cache'});
+  const response = await fetch(path, {cache: 'no-cache', signal: AbortSignal.timeout(15000)});
   if (!response.ok) throw new Error('Could not load ' + path);
   return response.json();
 }
 
 const types = ['photo', 'video', 'post'];
-const [archive, forwarded] = await Promise.allSettled([
-  fetchJson('./archive.json'),
-  fetchJson('./forwarded.json')
-]);
-const incoming = new Map();
-if (archive.status === 'fulfilled' && Array.isArray(archive.value.posts)) {
-  for (const [number, type, date, image] of archive.value.posts) {
-    const id = String(number);
-    if (!validId(id) || !types.includes(type)) continue;
-    incoming.set(id, {id, type, date, image: image || initial.get(id)?.image});
-  }
-}
-const archiveCount = incoming.size;
-if (forwarded.status === 'fulfilled' && Array.isArray(forwarded.value)) {
-  for (const item of forwarded.value) {
-    if (validId(item?.id) && types.includes(item.type) && !incoming.has(item.id)) {
-      incoming.set(item.id, {...initial.get(item.id), id: item.id, type: item.type});
+async function loadArchive() {
+  const rouletteButton = $('random');
+  const rouletteLabel = $('random-label');
+  const status = $('index-status');
+  rouletteButton.disabled = true;
+  rouletteLabel.textContent = 'Загрузка архива…';
+  status.textContent = 'Читаем архив Telegram…';
+
+  const [archive, forwarded] = await Promise.allSettled([
+    fetchJson('./archive.json'),
+    fetchJson('./forwarded.json')
+  ]);
+  const incoming = new Map();
+  if (archive.status === 'fulfilled' && Array.isArray(archive.value?.posts)) {
+    for (const row of archive.value.posts) {
+      if (!Array.isArray(row)) continue;
+      const [number, type, date, image] = row;
+      const id = String(number);
+      if (!validId(id) || !types.includes(type)) continue;
+      incoming.set(id, {id, type, date, image: image || initial.get(id)?.image});
     }
   }
+
+  archiveReady = incoming.size > 0;
+  if (forwarded.status === 'fulfilled' && Array.isArray(forwarded.value)) {
+    for (const item of forwarded.value) {
+      if (validId(item?.id) && types.includes(item.type) && !incoming.has(item.id)) {
+        incoming.set(item.id, {...initial.get(item.id), id: item.id, type: item.type});
+      }
+    }
+  }
+  if (!archiveReady) {
+    for (const [id, post] of initial) if (!incoming.has(id)) incoming.set(id, post);
+  }
+  posts.clear();
+  for (const [id, post] of [...incoming].sort(([a], [b]) => Number(b) - Number(a))) {
+    posts.set(id, post);
+  }
+  status.textContent = archiveReady
+    ? posts.size.toLocaleString('ru-RU') + ' постов в архиве'
+    : 'Архив недоступен · открыта стартовая подборка';
+  rouletteLabel.textContent = archiveReady ? 'Мем-рулетка' : 'Повторить загрузку архива';
+  rouletteButton.disabled = false;
+  render();
 }
-if (!archiveCount) {
-  for (const [id, post] of initial) if (!incoming.has(id)) incoming.set(id, post);
-}
-posts.clear();
-for (const [id, post] of [...incoming].sort(([a], [b]) => Number(b) - Number(a))) {
-  posts.set(id, post);
-}
-$('index-status').textContent = archiveCount
-  ? posts.size.toLocaleString('ru-RU') + ' постов в архиве'
-  : 'Архив недоступен · открыта стартовая подборка';
-render();
+
+await loadArchive();
