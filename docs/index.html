@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151515">
+  <meta name="description" content="Мемы из Telegram-канала ZP 4.0 MEMEZ. Лента, мем-рулетка и личная коллекция.">
+  <title>ZP 4.0 MEMEZ — мем-архив</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="wrap bar-inner">
+      <a class="brand" href="#" aria-label="ZP 4.0 MEMEZ, главная"><span class="mark" aria-hidden="true">ZP</span><span>ZP 4.0 MEMEZ</span></a>
+      <nav aria-label="Основная навигация">
+        <a href="#feed">Лента</a>
+        <a href="#saved">Избранное</a>
+        <a href="https://t.me/tgzpmemez" target="_blank" rel="noopener noreferrer" class="channel">Telegram <span aria-hidden="true">◉</span></a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="intro">
+          <a class="handle" href="https://t.me/tgzpmemez" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">✳</span> @TGZPMEMEZ</a>
+          <h1>МЕМЫ <span>ИЗ ZP</span></h1>
+          <p>Листай мемы из ZP 4.0 MEMEZ, крути рулетку и собирай любимые посты в свою коллекцию.</p>
+          <div class="buttons">
+            <button class="action dark" id="random"><span aria-hidden="true">⤨</span> Мем-рулетка</button>
+            <button class="action outline" id="import"><span aria-hidden="true">＋</span> Переслать мем</button>
+          </div>
+        </div>
+        <div class="hero-art">
+          <span class="burst" aria-hidden="true">✳</span>
+          <button class="cover" id="spotlight" aria-label="Открыть мем с обложки">
+            <span class="cover-meta"><span>ИЗ КАНАЛА</span><span>●</span></span>
+            <span class="cover-frame"><img id="cover-image" alt="Мем из канала ZP 4.0 MEMEZ" hidden><span class="cover-fallback" aria-hidden="true">ZP<br>4.0</span></span>
+            <span class="cover-meta"><span>МЕМ НА ОБЛОЖКЕ</span><span id="cover-number"></span></span>
+          </button>
+        </div>
+      </div>
+    </section>
+    <section class="wrap feed" id="feed" aria-labelledby="feed-title">
+      <div class="feed-head">
+        <h2 id="feed-title">Лента мемов</h2>
+        <div class="filters" aria-label="Фильтры">
+          <button type="button" data-filter="all" aria-pressed="true">Все</button>
+          <button type="button" data-filter="photo" aria-pressed="false">Картинки</button>
+          <button type="button" data-filter="video" aria-pressed="false">Видео</button>
+        </div>
+      </div>
+      <p class="feed-note" id="feed-note" aria-live="polite"></p>
+      <div id="cards" class="cards"></div>
+      <button class="more" id="more" hidden>Показать ещё</button>
+    </section>
+  </main>
+  <footer class="wrap footer"><a class="brand" href="#"><span class="mark" aria-hidden="true">ZP</span> ZP 4.0 MEMEZ</a><a href="https://t.me/tgzpmemez" target="_blank" rel="noopener noreferrer">Оригиналы в Telegram</a></footer>
+  <dialog id="viewer" aria-labelledby="viewer-title">
+    <div class="dialog-head"><h2 id="viewer-title"></h2><button class="close" data-close aria-label="Закрыть">×</button></div>
+    <div id="viewer-media"></div>
+    <div class="dialog-actions">
+      <button id="viewer-save" class="action dark"></button>
+      <button id="copy-link" class="action outline">Скопировать ссылку</button>
+      <a id="original" target="_blank" rel="noopener noreferrer">Открыть в Telegram</a>
+    </div>
+  </dialog>
+  <dialog id="forward" aria-labelledby="forward-title">
+    <div class="dialog-head"><h2 id="forward-title">Переслать мем</h2><button class="close" data-close aria-label="Закрыть">×</button></div>
+    <div class="forward-body">
+      <div id="bot-instructions" hidden>
+        <p>Перешли сообщение из канала боту ZP. Когда обновится сайт, пост появится в общей ленте.</p>
+        <a id="bot-link" class="action dark" target="_blank" rel="noopener noreferrer">Открыть бота</a>
+      </div>
+      <p id="bot-offline" class="hint">Пересылка в общую ленту станет доступна после подключения бота.</p>
+      <form id="import-form">
+        <label for="post-link">Ссылка на пост для личной коллекции</label>
+        <div class="input-row"><input id="post-link" name="post" type="text" inputmode="url" autocomplete="off" placeholder="https://t.me/tgzpmemez/9230" required><button class="action dark" type="submit">Добавить</button></div>
+        <p class="hint">В Telegram выбери «Копировать ссылку» у нужного сообщения. Избранное хранится в этом браузере.</p>
+        <p id="import-feedback" class="hint" role="status"></p>
+      </form>
+    </div>
+  </dialog>
+  <p id="toast" role="status" class="toast" hidden></p>
+  <noscript>Включи JavaScript, чтобы открыть ленту и мем-рулетку.</noscript>
+</body>
+</html>
