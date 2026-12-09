@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#151515">
-  <meta name="description" content="Мемы из Telegram-канала ZP 4.0 MEMEZ. Лента, мем-рулетка и личная коллекция.">
-  <title>ZP 4.0 MEMEZ — мем-архив</title>
-  <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.js"></script>
+  <meta name="theme-color" content="#20117c">
+  <meta name="description" content="Архив Telegram-канала ZP 4.0 MEMEZ. Поиск по номерам и датам, мем-рулетка и избранное.">
+  <title>!! ZP 4.0 MEMEZ — МЕМЫ.EXE !!</title>
+  <link rel="stylesheet" href="./style.css?v=2">
+  <script type="module" src="./app.js?v=2"></script>
 </head>
 <body>
   <header class="bar">
     <div class="wrap bar-inner">
-      <a class="brand" href="#" aria-label="ZP 4.0 MEMEZ, главная"><span class="mark" aria-hidden="true">ZP</span><span>ZP 4.0 MEMEZ</span></a>
+      <a class="brand" href="#" aria-label="ZP 4.0 MEMEZ, главная"><span class="mark" aria-hidden="true">ZP!</span><span>~ ZP 4.0 MEMEZ ~</span></a>
       <nav aria-label="Основная навигация">
-        <a href="#feed">Лента</a>
+        <a href="#feed">Весь архив</a>
         <a href="#saved">Избранное</a>
         <a href="https://t.me/tgzpmemez" target="_blank" rel="noopener noreferrer" class="channel">Telegram <span aria-hidden="true">◉</span></a>
       </nav>
@@ -22,18 +22,20 @@
   </header>
   <main>
     <section class="hero">
-      <div class="wrap hero-grid">
+      <div class="wrap hero-shell">
+      <div class="titlebar"><strong><span aria-hidden="true">☠ </span> C:\ZP_4.0\MEMEZ.EXE</strong><span aria-hidden="true">▁ ▣ ×</span></div>
+      <div class="hero-grid">
         <div class="intro">
           <a class="handle" href="https://t.me/tgzpmemez" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">✳</span> @TGZPMEMEZ</a>
-          <h1>МЕМЫ <span>ИЗ ZP</span></h1>
-          <p>Листай мемы из ZP 4.0 MEMEZ, крути рулетку и собирай любимые посты в свою коллекцию.</p>
+          <h1>МЕМЫ<span>.EXE</span></h1>
+          <p>Подвал канала ZP 4.0 MEMEZ. Залезай в архив, жми рулетку и забирай мемы в избранное.</p>
           <div class="buttons">
-            <button class="action dark" id="random"><span aria-hidden="true">⤨</span> Мем-рулетка</button>
+            <button class="action dark" id="random"><span aria-hidden="true">☢</span> Мем-рулетка</button>
             <button class="action outline" id="import"><span aria-hidden="true">＋</span> Переслать мем</button>
           </div>
         </div>
         <div class="hero-art">
-          <span class="burst" aria-hidden="true">✳</span>
+          <span class="burst" aria-hidden="true">100%<br>ЗП</span>
           <button class="cover" id="spotlight" aria-label="Открыть мем с обложки">
             <span class="cover-meta"><span>ИЗ КАНАЛА</span><span>●</span></span>
             <span class="cover-frame"><img id="cover-image" alt="Мем из канала ZP 4.0 MEMEZ" hidden><span class="cover-fallback" aria-hidden="true">ZP<br>4.0</span></span>
@@ -41,19 +43,30 @@
           </button>
         </div>
       </div>
+      <div class="machine-status"><span aria-hidden="true">■</span> <strong id="index-status" aria-live="polite">Читаем архив Telegram…</strong><a href="#feed">[ К АРХИВУ ]</a></div>
+      </div>
     </section>
     <section class="wrap feed" id="feed" aria-labelledby="feed-title">
       <div class="feed-head">
-        <h2 id="feed-title">Лента мемов</h2>
+        <h2 id="feed-title">Архив мемов</h2>
         <div class="filters" aria-label="Фильтры">
           <button type="button" data-filter="all" aria-pressed="true">Все</button>
           <button type="button" data-filter="photo" aria-pressed="false">Картинки</button>
           <button type="button" data-filter="video" aria-pressed="false">Видео</button>
+          <button type="button" data-filter="post" aria-pressed="false">Другие</button>
         </div>
+      </div>
+      <div class="archive-tools">
+        <label>Номер или дата поста <input type="search" id="archive-search" placeholder="#9227 или 2025-06" autocomplete="off"></label>
+        <label>Порядок <select id="archive-order"><option value="new">Сначала новые</option><option value="old">Сначала старые</option></select></label>
       </div>
       <p class="feed-note" id="feed-note" aria-live="polite"></p>
       <div id="cards" class="cards"></div>
-      <button class="more" id="more" hidden>Показать ещё</button>
+      <nav class="pagination" aria-label="Страницы архива" id="pagination" hidden>
+        <button type="button" id="previous">« Назад</button>
+        <form id="page-form"><label for="archive-page">Страница</label> <input id="archive-page" type="number" min="1" value="1" required aria-describedby="page-total"> <span id="page-total"></span><button type="submit">ОК</button></form>
+        <button type="button" id="next">Дальше »</button>
+      </nav>
     </section>
   </main>
   <footer class="wrap footer"><a class="brand" href="#"><span class="mark" aria-hidden="true">ZP</span> ZP 4.0 MEMEZ</a><a href="https://t.me/tgzpmemez" target="_blank" rel="noopener noreferrer">Оригиналы в Telegram</a></footer>

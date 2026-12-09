@@ -16,7 +16,11 @@ try {
 }
 
 let filter = 'all';
-let limit = 6;
+const pageSize = 12;
+let currentPage = 1;
+let totalPages = 1;
+let query = '';
+let ascending = false;
 let activePost;
 let lastRandom;
 let toastTimer;
@@ -65,7 +69,12 @@ function visiblePosts() {
   const items = collection
     ? [...saved].reverse().map((id) => posts.get(id) || {id, type: 'post'})
     : [...posts.values()];
-  return items.filter((post) => filter === 'all' || post.type === filter);
+  const result = items.filter((post) => {
+    if (filter !== 'all' && post.type !== filter) return false;
+    if (!query) return true;
+    return post.id.startsWith(query.replace(/^#/, '')) || post.date?.startsWith(query);
+  });
+  return ascending ? result.reverse() : result;
 }
 
 function updateSaveButton(button, id) {
@@ -80,13 +89,14 @@ function updateSaveButton(button, id) {
 function card(post) {
   const article = element('article', 'card');
   const media = element('button', 'card-media');
-  const kind = {photo: 'Картинка', video: 'Видео', post: 'Пост'}[post.type];
+  const kind = {photo: 'Картинка', video: 'Видео', post: 'Другой пост'}[post.type];
   media.setAttribute('aria-label', 'Открыть мем №' + post.id);
-  media.append(element('span', 'media-fallback', post.type === 'video' ? '▶' : 'ZP'));
+  media.append(element('span', 'media-fallback', post.type === 'video' ? '▶' : '#' + post.id));
   if (post.image) {
     const img = element('img');
     img.alt = '';
     img.loading = 'lazy';
+    img.decoding = 'async';
     attachImage(img, post);
     media.append(img);
   }
@@ -111,7 +121,14 @@ function card(post) {
     }
     if (!persisted) announce('Изменение сохранено до закрытия вкладки.');
   });
-  foot.append(link, save);
+  const details = element('div');
+  details.append(link);
+  if (post.date) {
+    const date = element('time', 'card-date', post.date.split('-').reverse().join('.'));
+    date.dateTime = post.date;
+    details.append(date);
+  }
+  foot.append(details, save);
   article.append(media, foot);
   return article;
 }
@@ -119,17 +136,25 @@ function card(post) {
 function render() {
   const collection = location.hash === '#saved';
   const items = visiblePosts();
-  $('feed-title').textContent = collection ? 'Избранное' : 'Лента мемов';
-  $('feed-note').textContent = collection
-    ? (saved.size ? 'Твоя коллекция в этом браузере.' : 'Нажми на звёздочку рядом с мемом, чтобы сохранить его.')
-    : 'Посты из канала ZP 4.0 MEMEZ.';
-  if (!items.length && filter !== 'all') $('feed-note').textContent = 'В этой категории пока пусто.';
-  $('cards').replaceChildren(...items.slice(0, limit).map(card));
-  $('more').hidden = items.length <= limit;
+  $('feed-title').textContent = collection ? 'Избранное' : 'Архив мемов';
+  totalPages = Math.max(1, Math.ceil(items.length / pageSize));
+  currentPage = Math.min(currentPage, totalPages);
+  const first = (currentPage - 1) * pageSize;
+  const last = Math.min(first + pageSize, items.length);
+  $('feed-note').textContent = items.length
+    ? (first + 1) + '–' + last + ' из ' + items.length.toLocaleString('ru-RU') + ' постов'
+    : (collection && !saved.size ? 'Нажми на звёздочку рядом с мемом, чтобы сохранить его.' : 'Посты не найдены.');
+  $('cards').replaceChildren(...items.slice(first, last).map(card));
+  $('pagination').hidden = totalPages < 2;
+  $('previous').disabled = currentPage === 1;
+  $('next').disabled = currentPage === totalPages;
+  $('archive-page').value = currentPage;
+  $('archive-page').max = totalPages;
+  $('page-total').textContent = 'из ' + totalPages;
   document.querySelectorAll('[data-filter]').forEach((button) => {
     button.setAttribute('aria-pressed', button.dataset.filter === filter);
   });
-  document.querySelectorAll('nav a[href^="#"]').forEach((link) => {
+  document.querySelectorAll('.bar nav a[href^="#"]').forEach((link) => {
     if (link.getAttribute('href') === (collection ? '#saved' : '#feed')) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
   });
@@ -166,7 +191,7 @@ function openPost(post) {
   $('original').href = postUrl(post.id);
   updateSaveButton($('viewer-save'), post.id);
   const container = $('viewer-media');
-  if (post.image) {
+  if (post.image && !post.date) {
     const still = element('div', 'still');
     const img = element('img');
     img.alt = 'Картинка из поста #' + post.id;
@@ -194,7 +219,9 @@ function parsePost(value) {
 
 function applyLocation() {
   filter = 'all';
-  limit = 6;
+  query = '';
+  currentPage = 1;
+  $('archive-search').value = '';
   render();
   if (['#saved', '#feed'].includes(location.hash)) $('feed').scrollIntoView();
   const id = location.hash.slice(6);
@@ -213,10 +240,31 @@ $('feed-title').tabIndex = -1;
 document.querySelector('.filters').addEventListener('click', (event) => {
   if (!event.target.dataset.filter) return;
   filter = event.target.dataset.filter;
-  limit = 6;
+  currentPage = 1;
   render();
 });
-$('more').addEventListener('click', () => { limit += 6; render(); });
+$('archive-search').addEventListener('input', (event) => {
+  query = event.target.value.trim();
+  currentPage = 1;
+  render();
+});
+$('archive-order').addEventListener('change', (event) => {
+  ascending = event.target.value === 'old';
+  currentPage = 1;
+  render();
+});
+function goToPage(page) {
+  currentPage = Math.max(1, Math.min(page, totalPages));
+  render();
+  $('feed-title').focus({preventScroll: true});
+  $('feed').scrollIntoView();
+}
+$('next').addEventListener('click', () => goToPage(currentPage + 1));
+$('previous').addEventListener('click', () => goToPage(currentPage - 1));
+$('page-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  goToPage($('archive-page').valueAsNumber);
+});
 $('random').addEventListener('click', raffle);
 $('import').addEventListener('click', () => {
   $('import-feedback').textContent = '';
@@ -277,22 +325,41 @@ $('spotlight').addEventListener('click', () => openPost(cover));
 window.addEventListener('hashchange', applyLocation);
 applyLocation();
 
-try {
-  const response = await fetch('./forwarded.json', {cache: 'no-cache'});
-  if (response.ok) {
-    const incoming = await response.json();
-    if (Array.isArray(incoming)) {
-      posts.clear();
-      for (const item of incoming) {
-        if (!validId(item?.id) || !['post', 'photo', 'video'].includes(item.type)) continue;
-        posts.set(item.id, {...initial.get(item.id), id: item.id, type: item.type});
-      }
-      for (const [id, post] of initial) {
-        if (!posts.has(id)) posts.set(id, post);
-      }
-      render();
+async function fetchJson(path) {
+  const response = await fetch(path, {cache: 'no-cache'});
+  if (!response.ok) throw new Error('Could not load ' + path);
+  return response.json();
+}
+
+const types = ['photo', 'video', 'post'];
+const [archive, forwarded] = await Promise.allSettled([
+  fetchJson('./archive.json'),
+  fetchJson('./forwarded.json')
+]);
+const incoming = new Map();
+if (archive.status === 'fulfilled' && Array.isArray(archive.value.posts)) {
+  for (const [number, type, date, image] of archive.value.posts) {
+    const id = String(number);
+    if (!validId(id) || !types.includes(type)) continue;
+    incoming.set(id, {id, type, date, image: image || initial.get(id)?.image});
+  }
+}
+const archiveCount = incoming.size;
+if (forwarded.status === 'fulfilled' && Array.isArray(forwarded.value)) {
+  for (const item of forwarded.value) {
+    if (validId(item?.id) && types.includes(item.type) && !incoming.has(item.id)) {
+      incoming.set(item.id, {...initial.get(item.id), id: item.id, type: item.type});
     }
   }
-} catch {
-  // The verified starter collection remains available when the shared feed is unreachable.
 }
+if (!archiveCount) {
+  for (const [id, post] of initial) if (!incoming.has(id)) incoming.set(id, post);
+}
+posts.clear();
+for (const [id, post] of [...incoming].sort(([a], [b]) => Number(b) - Number(a))) {
+  posts.set(id, post);
+}
+$('index-status').textContent = archiveCount
+  ? posts.size.toLocaleString('ru-RU') + ' постов в архиве'
+  : 'Архив недоступен · открыта стартовая подборка';
+render();
