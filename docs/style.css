@@ -89,6 +89,8 @@ dialog::backdrop{background:#131309c4}
 .dialog-head h2{font-size:1.27rem;font-weight:900}
 .dialog-actions,.forward-body{padding:16px}
 .dialog-actions a{font-size:.9rem;font-weight:700;text-underline-offset:4px}
+#manual-link{display:grid;gap:4px;width:100%;min-width:0;font-size:.9rem}
+#manual-link-url{width:100%;min-width:0;padding:6px}
 #viewer-media{background:#23251c}
 .still{aspect-ratio:auto;height:min(48vh,440px)}
 .embed{display:flex;justify-content:center;min-height:115px;background:#23251c;padding:8px}

@@ -23,6 +23,7 @@ let totalPages = 1;
 let query = '';
 let ascending = false;
 let activePost;
+let copyRequest;
 let lastRandom;
 let toastTimer;
 const rouletteIds = new Set();
@@ -192,6 +193,9 @@ function embed(post, container) {
 
 function openPost(post) {
   activePost = post;
+  copyRequest = undefined;
+  $('manual-link').hidden = true;
+  $('copy-link').textContent = 'Скопировать ссылку';
   $('viewer-title').textContent = 'Мем #' + post.id;
   $('original').href = postUrl(post.id);
   updateSaveButton($('viewer-save'), post.id);
@@ -228,9 +232,10 @@ function applyLocation() {
   currentPage = 1;
   $('archive-search').value = '';
   render();
-  if (['#saved', '#feed'].includes(location.hash)) $('feed').scrollIntoView();
   const id = location.hash.slice(6);
   if (location.hash.startsWith('#meme-') && validId(id)) openPost(posts.get(id) || {id, type: 'post'});
+  else if ($('viewer').open) $('viewer').close();
+  if (['#saved', '#feed'].includes(location.hash)) $('feed').scrollIntoView();
 }
 
 function raffle() {
@@ -287,16 +292,26 @@ $('viewer-save').addEventListener('click', () => {
   if (!persisted) announce('Изменение сохранено до закрытия вкладки.');
 });
 $('copy-link').addEventListener('click', async () => {
+  const request = Symbol();
+  copyRequest = request;
   const link = new URL(location.href);
   link.hash = 'meme-' + activePost.id;
   try {
     await navigator.clipboard.writeText(link.href);
+    if (copyRequest !== request || !$('viewer').open) return;
+    $('manual-link').hidden = true;
     $('copy-link').textContent = 'Ссылка скопирована';
   } catch {
-    $('copy-link').textContent = 'Скопируй через «Пост #» в ленте';
+    if (copyRequest !== request || !$('viewer').open) return;
+    const field = $('manual-link-url');
+    field.value = link.href;
+    $('manual-link').hidden = false;
+    field.focus();
+    field.select();
   }
 });
 $('viewer').addEventListener('close', () => {
+  if ($('viewer').open) return;
   $('viewer-media').replaceChildren();
   $('copy-link').textContent = 'Скопировать ссылку';
   activePost = undefined;
@@ -341,13 +356,11 @@ async function fetchJson(path, cache = 'default') {
 const types = ['photo', 'video', 'post'];
 async function loadArchive() {
   const status = $('index-status');
-  const [archive, forwarded] = await Promise.allSettled([
-    fetchJson('./archive.json'),
-    fetchJson('./forwarded.json', 'no-cache')
-  ]);
+  const forwardedRequest = fetchJson('./forwarded.json', 'no-cache').catch(() => []);
+  const archive = await fetchJson('./archive.json').catch(() => null);
   const incoming = new Map();
-  if (archive.status === 'fulfilled' && Array.isArray(archive.value?.posts)) {
-    for (const row of archive.value.posts) {
+  if (Array.isArray(archive?.posts)) {
+    for (const row of archive.posts) {
       if (!Array.isArray(row)) continue;
       const [number, type, date, image] = row;
       const id = String(number);
@@ -357,25 +370,31 @@ async function loadArchive() {
   }
 
   const archiveReady = incoming.size > 0;
-  if (forwarded.status === 'fulfilled' && Array.isArray(forwarded.value)) {
-    for (const item of forwarded.value) {
-      if (validId(item?.id) && types.includes(item.type) && !incoming.has(item.id)) {
-        incoming.set(item.id, {...initial.get(item.id), id: item.id, type: item.type});
-      }
+  for (const id of incoming.keys()) rouletteIds.add(id);
+
+  function showCatalog() {
+    const catalog = archiveReady ? incoming : new Map([...initial, ...incoming]);
+    posts.clear();
+    for (const [id, post] of [...catalog].sort(([a], [b]) => Number(b) - Number(a))) {
+      posts.set(id, post);
+    }
+    status.textContent = archiveReady
+      ? posts.size.toLocaleString('ru-RU') + ' постов в архиве'
+      : 'Архив недоступен · открыта стартовая подборка';
+    render();
+  }
+
+  showCatalog();
+  const forwarded = await forwardedRequest;
+  if (!Array.isArray(forwarded)) return;
+  const previousSize = incoming.size;
+  for (const item of forwarded) {
+    if (validId(item?.id) && types.includes(item.type) && !incoming.has(item.id)) {
+      incoming.set(item.id, {...initial.get(item.id), id: item.id, type: item.type});
+      rouletteIds.add(item.id);
     }
   }
-  for (const id of incoming.keys()) rouletteIds.add(id);
-  if (!archiveReady) {
-    for (const [id, post] of initial) if (!incoming.has(id)) incoming.set(id, post);
-  }
-  posts.clear();
-  for (const [id, post] of [...incoming].sort(([a], [b]) => Number(b) - Number(a))) {
-    posts.set(id, post);
-  }
-  status.textContent = archiveReady
-    ? posts.size.toLocaleString('ru-RU') + ' постов в архиве'
-    : 'Архив недоступен · открыта стартовая подборка';
-  render();
+  if (incoming.size !== previousSize) showCatalog();
 }
 
 await loadArchive();

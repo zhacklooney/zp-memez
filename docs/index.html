@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#20117c">
   <meta name="description" content="Архив Telegram-канала ZP 4.0 MEMEZ. Поиск по номерам и датам, мем-рулетка и избранное.">
   <title>!! ZP 4.0 MEMEZ — МЕМЫ.EXE !!</title>
-  <link rel="stylesheet" href="./style.css?v=2">
-  <script type="module" src="./app.js?v=4"></script>
+  <link rel="stylesheet" href="./style.css?v=3">
+  <script type="module" src="./app.js?v=5"></script>
 </head>
 <body>
   <header class="bar">
@@ -77,6 +77,9 @@
       <button id="viewer-save" class="action dark"></button>
       <button id="copy-link" class="action outline">Скопировать ссылку</button>
       <a id="original" target="_blank" rel="noopener noreferrer">Открыть в Telegram</a>
+      <label id="manual-link" hidden>Скопируй ссылку вручную
+        <input id="manual-link-url" type="url" readonly>
+      </label>
     </div>
   </dialog>
   <dialog id="forward" aria-labelledby="forward-title">
